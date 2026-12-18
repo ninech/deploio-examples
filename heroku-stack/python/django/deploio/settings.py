@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 
 from pathlib import Path
 import os
+import socket
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,13 +31,23 @@ if SECRET_KEY == None:
 DEBUG = True
 
 ALLOWED_HOSTS = [
-        ".deploio.app",
-        "127.0.0.1",
+    h.strip()
+    for h in os.environ.get("ALLOWED_HOSTS", ".deploio.app,127.0.0.1").split(",")
+    if h.strip()
 ]
 
+# A leading dot matches subdomains, e.g. ".deploio.app" -> "https://*.deploio.app".
 CSRF_TRUSTED_ORIGINS = [
-        "https://*.deploio.app",
+    f"https://*{h}" if h.startswith(".") else f"https://{h}"
+    for h in ALLOWED_HOSTS
+    if h not in ("*", "127.0.0.1")
 ]
+
+# Health checks call the pod directly with its IP as the Host header.
+try:
+    ALLOWED_HOSTS.append(socket.gethostbyname(socket.gethostname()))
+except OSError:
+    pass
 
 
 # Application definition
